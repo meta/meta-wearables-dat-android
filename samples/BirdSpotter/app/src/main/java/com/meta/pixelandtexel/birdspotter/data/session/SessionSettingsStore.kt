@@ -10,6 +10,7 @@ package com.meta.pixelandtexel.birdspotter.data.session
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.meta.pixelandtexel.birdspotter.domain.StripReading
 
 /**
@@ -45,7 +46,7 @@ class SessionSettingsStore(private val prefs: SharedPreferences) {
           ?: StripReading.SONOGRAM
     }
     set(value) {
-      prefs.edit().putString(KEY_STRIP_READING, value.name.lowercase()).apply()
+      prefs.edit { putString(KEY_STRIP_READING, value.name.lowercase()) }
     }
 
   companion object {

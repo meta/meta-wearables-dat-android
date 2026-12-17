@@ -153,23 +153,23 @@ class GlassesCameraViewModel(
    */
   private var shotCount = 0
 
-  init {
-    start()
-  }
+  /** Once per visit, not per [start], so a restart never deletes a photograph being shared. */
+  private val swept = viewModelScope.launch(Dispatchers.IO) { scratch.empty() }
 
-  /**
-   * Opens the session, and throws away whatever the last visit left on disk.
-   *
-   * Idempotent — called once from init, and again only by the retry offered after a failure. The
-   * sweep is on the way in for the reason [CaptureScratchStore.empty] gives.
-   */
+  /** Opens the session. Idempotent; the screen calls it on every start. */
   fun start() {
     if (run?.isActive == true) return
     _uiState.update { it.copy(isRunning = true, failure = null) }
     run = viewModelScope.launch {
-      withContext(Dispatchers.IO) { scratch.empty() }
+      swept.join()
       hold()
     }
+  }
+
+  /** Releases the session, so a screen out of sight never holds the glasses. */
+  fun stop() {
+    run?.cancel()
+    _uiState.update { it.copy(isRunning = false, sessionState = null) }
   }
 
   /**

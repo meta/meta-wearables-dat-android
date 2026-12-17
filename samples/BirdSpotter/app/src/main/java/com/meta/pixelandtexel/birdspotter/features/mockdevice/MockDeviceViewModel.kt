@@ -323,7 +323,6 @@ class MockDeviceViewModel(
 
   override fun onCleared() {
     mockDevice.stopDisplayServer()
-    super.onCleared()
   }
 
   companion object {

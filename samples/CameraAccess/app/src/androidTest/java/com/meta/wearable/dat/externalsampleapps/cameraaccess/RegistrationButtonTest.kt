@@ -9,7 +9,7 @@
 package com.meta.wearable.dat.externalsampleapps.cameraaccess
 
 import android.util.Log
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -57,6 +57,7 @@ class RegistrationButtonTest {
     grantPermission("android.permission.BLUETOOTH_CONNECT")
     grantPermission("android.permission.CAMERA")
     grantPermission("android.permission.INTERNET")
+    grantPermission("android.permission.POST_NOTIFICATIONS")
   }
 
   private fun grantPermission(permission: String) {

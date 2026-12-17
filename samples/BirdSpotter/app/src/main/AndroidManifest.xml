@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ * All rights reserved.
+ *
+ * This source code is licensed under the license found in the
+ * LICENSE file in the root directory of this source tree.
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
- Permissions the Identify tab asks for. The iOS twins are the NS*UsageDescription keys in
- birdspotter-Info.plist; the request plumbing on each side is the divergence. Location
- takes fine or coarse — a sighting stamp does not need pinpoint accuracy (see
- SystemLocationProvider).
+        Permissions the Identify tab asks for. The iOS twins are the NS*UsageDescription keys in
+        birdspotter-Info.plist; the request plumbing on each side is the divergence. Location
+        takes fine or coarse — a sighting stamp does not need pinpoint accuracy (see
+        SystemLocationProvider).
     -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -29,11 +36,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!--
- A real-time session with the phone locked in a pocket. Holding the microphone outside
- the foreground needs a foreground service typed microphone (mandatory since 14), and the
- DAT link rides along as connectedDevice; the notification the service must carry is the
- pocketed session's only surface, which is what POST_NOTIFICATIONS is for. See
- RealtimeSessionService.
+        A real-time session with the phone locked in a pocket. Holding the microphone outside
+        the foreground needs a foreground service typed microphone (mandatory since 14), and the
+        DAT link rides along as connectedDevice; the notification the service must carry is the
+        pocketed session's only surface, which is what POST_NOTIFICATIONS is for. See
+        RealtimeSessionService.
     -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
@@ -44,7 +51,6 @@
         android:name=".BirdSpotterApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -53,7 +59,7 @@
 
         <!--
             Google Maps SDK for Android key for the sighting map. The value is injected from
-            local.properties (gitignored) through the MAPS_API_KEY manifest placeholder
+            local.properties (gitignored) through the MAPS_API_KEY manifest placeholder.
             It is empty when no key is configured, which leaves the map blank but
             still lets the app build and run. The iOS twin needs no such key: MapKit is keyless.
         -->
@@ -83,14 +89,6 @@
             android:name="com.meta.wearable.mwdat.ANALYTICS_OPT_OUT"
             android:value="false" />
 
-        <!--
-            Portrait for the whole life of the app — there is one activity, so this is the whole
-            app. Every screen is laid out one column wide, and the viewfinder rotates its frames
-            by a constant quarter turn on both platforms (see PhoneCameraPreviewSource) rather
-            than tracking the display. The iOS twin is the
-            INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait build
-            setting in birdspotter.xcodeproj, which is paired with TARGETED_DEVICE_FAMILY = 1.
-        -->
         <!--
             Sharing a diagnostic log out of the app. A file under filesDir cannot be attached
             to an Intent directly — the receiving app has no read access to this app's private
@@ -134,10 +132,17 @@
             android:exported="false"
             android:foregroundServiceType="microphone|connectedDevice" />
 
+        <!--
+            Portrait for the whole life of the app — there is one activity, so this is the whole
+            app. Every screen is laid out one column wide, and the viewfinder rotates its frames
+            by a constant quarter turn on both platforms (see PhoneCameraPreviewSource) rather
+            than tracking the display. The iOS twin is the
+            INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait build
+            setting in birdspotter.xcodeproj, which is paired with TARGETED_DEVICE_FAMILY = 1.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.BirdSpotter"
@@ -179,5 +184,4 @@
             </intent-filter>
         </activity>
     </application>
-
 </manifest>

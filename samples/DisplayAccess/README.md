@@ -14,9 +14,9 @@ A sample app demonstrating how to connect to display-capable Meta AI glasses, au
 
 ## Prerequisites
 
-- Android Studio Narwhal (2025.1.1) or newer
+- Android Studio Quail 2 (2026.1.2) or newer
 - JDK 17 or newer
-- Android SDK 36 or newer
+- Android SDK 37 or newer
 - Meta Wearables Device Access Toolkit (included as a dependency)
 - Display-capable Meta AI glasses, or the built-in phone preview for local testing
 - Chrome with the DAT display preview extension installed for browser preview

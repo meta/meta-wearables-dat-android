@@ -156,7 +156,6 @@ class WearablesViewModel(private val application: Application) : AndroidViewMode
   }
 
   override fun onCleared() {
-    super.onCleared()
     // Cancel all device monitoring jobs when ViewModel is cleared
     deviceMonitoringJobs.values.forEach { it.cancel() }
     deviceMonitoringJobs.clear()

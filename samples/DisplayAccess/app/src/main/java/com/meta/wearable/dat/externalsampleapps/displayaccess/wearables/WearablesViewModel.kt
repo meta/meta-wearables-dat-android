@@ -175,6 +175,5 @@ class WearablesViewModel(application: Application) : AndroidViewModel(applicatio
 
   override fun onCleared() {
     repository.disablePhonePreview()
-    super.onCleared()
   }
 }

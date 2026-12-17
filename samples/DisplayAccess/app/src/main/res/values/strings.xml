@@ -10,7 +10,6 @@
     <string name="no_devices_found" description="No devices text">No devices found</string>
 
     <!-- Connect Screen -->
-    <string name="connect_title" description="Connect screen title">Connect</string>
     <string name="register_button" description="Register button">Connect my glasses</string>
     <string name="unregister_button" description="Unregister button">Disconnect</string>
     <string name="update_firmware_button" description="Open firmware update">Update firmware</string>
@@ -33,7 +32,6 @@
     <string name="device_update_required" description="Device update required">Update required</string>
 
     <!-- Samples -->
-    <string name="samples_title" description="Samples list title">Sample apps</string>
     <string name="sample_car_maintenance" description="Car maintenance sample">Car maintenance guide</string>
     <string name="sample_car_maintenance_desc" description="Car maintenance description">A sample display experience that guides you through a car maintenance task step by step.</string>
     <string name="try_it_button" description="Try it button">Try it</string>

@@ -151,7 +151,7 @@ class StreamingService : Service() {
     return NotificationCompat.Builder(this, CHANNEL_ID)
         .setContentTitle(getString(R.string.notification_title))
         .setContentText(getString(R.string.notification_body))
-        .setSmallIcon(R.drawable.ic_launcher_foreground)
+        .setSmallIcon(R.drawable.notification_icon)
         .setOngoing(true)
         .setContentIntent(pendingIntent)
         .setPriority(NotificationCompat.PRIORITY_LOW)

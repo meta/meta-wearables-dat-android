@@ -65,6 +65,16 @@ class AudioInputHandler(context: Context) {
   @Volatile private var routedForGlasses = false
   @Volatile private var previousMode = AudioManager.MODE_NORMAL
 
+  // Android re-opens SCO for as long as the communication device is set, so glasses that keep
+  // dropping it (e.g. refusing the call while not worn) would flap the link and starve the camera
+  // stream. Give the route up on the first drop; a recording continues video-only.
+  private val routeLostListener = AudioManager.OnCommunicationDeviceChangedListener { device ->
+    if (device?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO && releaseGlassesAudio()) {
+      recordingThreadActive = false
+      _wasInterrupted.value = true
+    }
+  }
+
   private val _isRecording = MutableStateFlow(false)
   val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
 
@@ -85,6 +95,7 @@ class AudioInputHandler(context: Context) {
    */
   suspend fun prepare(): Boolean {
     if (routedForGlasses) return true
+    _wasInterrupted.value = false
 
     val scoDevice =
         glassesCommunicationDevice()
@@ -122,6 +133,13 @@ class AudioInputHandler(context: Context) {
       releaseGlassesAudio()
       return false
     }
+
+    audioManager.addOnCommunicationDeviceChangedListener(context.mainExecutor, routeLostListener)
+    // A drop before the listener was registered would go unnoticed.
+    if (audioManager.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+      releaseGlassesAudio()
+      return false
+    }
     return true
   }
 
@@ -147,12 +165,17 @@ class AudioInputHandler(context: Context) {
   }
       .getOrNull()
 
-  private fun releaseGlassesAudio() {
-    if (!routedForGlasses) return
+  // Synchronized: the route-lost listener (main thread) and stopRecording (caller thread) can race.
+  // Returns whether this call released the route, so only the winner reports an interruption.
+  @Synchronized
+  private fun releaseGlassesAudio(): Boolean {
+    if (!routedForGlasses) return false
+    runCatching { audioManager.removeOnCommunicationDeviceChangedListener(routeLostListener) }
     runCatching { audioManager.clearCommunicationDevice() }
     runCatching { audioManager.mode = previousMode }
     routedForGlasses = false
     glassesInputDevice = null
+    return true
   }
 
   private fun initializeAudioRecord(): Boolean {

@@ -10,6 +10,7 @@ package com.meta.pixelandtexel.birdspotter.data.demo
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.meta.pixelandtexel.birdspotter.domain.BirdLog
 import com.meta.pixelandtexel.birdspotter.domain.DemoPreset
 import com.meta.pixelandtexel.birdspotter.domain.LogCategory
@@ -65,7 +66,7 @@ class DemoSettingsStore(
   }
 
   fun savePresets(presets: List<DemoPreset>) {
-    prefs.edit().putString(KEY_PRESETS, DemoPreset.wire.encodeToString(presets)).apply()
+    prefs.edit { putString(KEY_PRESETS, DemoPreset.wire.encodeToString(presets)) }
   }
 
   /**
@@ -80,7 +81,7 @@ class DemoSettingsStore(
 
   /** Arm the preset with [id], or pass null to disarm — the app then never identifies. */
   fun armPreset(id: String?) {
-    prefs.edit().putString(KEY_ARMED, id.orEmpty()).apply()
+    prefs.edit { putString(KEY_ARMED, id.orEmpty()) }
   }
 
   /**

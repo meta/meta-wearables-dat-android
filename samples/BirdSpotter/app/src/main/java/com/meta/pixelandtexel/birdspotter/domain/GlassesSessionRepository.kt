@@ -269,4 +269,7 @@ interface GlassesSessionRepository {
    * link changes; there is no stream to follow.
    */
   suspend fun access(permission: GlassesPermission): GlassesAccess
+
+  /** Ends any session still open, so the caller can open its own on the same pair. */
+  suspend fun endActiveSessions() = Unit
 }

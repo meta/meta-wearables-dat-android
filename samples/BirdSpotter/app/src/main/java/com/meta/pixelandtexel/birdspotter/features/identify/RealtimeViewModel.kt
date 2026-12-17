@@ -1130,10 +1130,10 @@ class RealtimeViewModel(
         // A camera that will not open closes the mode rather than ending the session. The
         // viewfinder is the optional half; losing it is not losing the run.
         .catch { closeCamera() }
-        .collect {
-          latestFrame = it
+        .collect { previewFrame ->
+          latestFrame = previewFrame
           // Published only while the UI is actually drawing frames — see [latestFrame].
-          if (_viewfinder.value == null || _frame.value == null) _frame.value = it
+          if (_viewfinder.value == null || _frame.value == null) _frame.value = previewFrame
         }
 
     picture.cancel()
@@ -1671,6 +1671,7 @@ class RealtimeViewModel(
     var parting: String? = null
     var datAppUpdateRequired = false
     try {
+      glassesSession.endActiveSessions()
       // docs:glasses-session-state:begin
       glassesSession.sessionStream().collect { state ->
         _uiState.update { it.applying(state) }

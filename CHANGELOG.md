@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The public API is covered by semantic versioning guarantees, but features labeled experimental may change between minor releases. They can be built and tested against, though apps using them cannot be published yet.
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- [API] `DeviceSessionError.DEVICE_NOT_WORN`: A session that fails to start because the glasses are not being worn now reports this error instead of `DeviceSessionError.NO_ELIGIBLE_DEVICE`. Ask the user to put the glasses on, then create and start a new session.
+- [API] `MockCameraKit.setFrameDropProbability(probability)` and `setFrameJitter(maxDelayMs)` simulate a lossy video link by dropping frames at random and delaying each frame by a random time, so you can test how your app handles a degraded stream.
+
+### Fixed
+
+- `Wearables.isDevMode` no longer turns `false` when `Wearables.startRegistration()` is called while the app is already registered. Before, an app registered in Developer Mode then saw every session fail with `DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED` until the app process restarted.
+- `Stream.errorStream` now emits `StreamError.CRITICAL_STREAM_ERROR` when the glasses end the stream because of a camera or audio failure, another app or the system taking the camera, a shutdown, unsupported firmware, a blocked camera LED, inactivity, a phone-side stream error or an unknown reason. Before, the stream paused without an error.
+
 ## [1.1.1] - 2026-12-08
 
 ### Fixed
@@ -18,8 +30,8 @@ The public API is covered by semantic versioning guarantees, but features labele
 ### Added
 
 - [API] `DeviceSession.pause()` and `DeviceSession.resume()`: Pause and resume an active session; observe `DeviceSession.state` for the `STARTED` → `PAUSED` → `STARTED` transitions. Calling `pause()` outside `STARTED`, or `resume()` outside `PAUSED`, is a no-op.
-- [API] `DeviceSessionError.NOT_REGISTERED`: Returned by `Wearables.createSession` when the app is not registered with Meta AI. If you match `DeviceSessionError` with `when`, add a branch for it.
-- [API] `RegistrationError.UNAUTHORIZED`: Emitted on `Wearables.registrationErrorStream`, without opening Meta AI, when the app is not authorized to register with Meta Wearables. If you match `RegistrationError` with `when`, add a branch for it.
+- [API] `DeviceSessionError.NOT_REGISTERED`: Returned by `Wearables.createSession` when the app is not registered with Meta AI.
+- [API] `RegistrationError.UNAUTHORIZED`: Emitted on `Wearables.registrationErrorStream`, without opening Meta AI, when the app is not authorized to register with Meta Wearables.
 - [API] `MockDeviceKitConfig.isDevMode` sets whether the simulated registration is a Developer Mode app. The default, `null`, leaves the current state unchanged.
 - [API] `MockGlassesServices.setDATAppUpdateRequirementEnabled(enabled)` and `setFirmwareUpdateRequirementEnabled(enabled)` make simulated glasses require a glasses app or firmware update until turned off, so you can test your update prompts. The glasses app requirement takes effect from the next session start; set the firmware requirement before powering the glasses on.
 - MockDevice MCP: A bundled Model Context Protocol server that lets an AI coding assistant drive a simulated device to verify app behavior without physical glasses. Runs on the Python 3.8+ standard library and registers automatically when the plugin is installed.

@@ -8,15 +8,23 @@
 
 package com.meta.pixelandtexel.birdspotter.features.settings
 
+import com.meta.pixelandtexel.birdspotter.data.camera.CaptureScratchStore
 import com.meta.pixelandtexel.birdspotter.domain.CaptureQuality
 import com.meta.pixelandtexel.birdspotter.domain.CaptureResolution
+import com.meta.pixelandtexel.birdspotter.domain.CapturedPhoto
 import com.meta.pixelandtexel.birdspotter.domain.GlassesAccess
+import com.meta.pixelandtexel.birdspotter.domain.GlassesCameraRepository
 import com.meta.pixelandtexel.birdspotter.domain.GlassesError
 import com.meta.pixelandtexel.birdspotter.domain.GlassesSessionState
+import com.meta.pixelandtexel.birdspotter.domain.PhotoFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The camera screen's three pieces of policy: **when the shutter may be pressed**, **what a
@@ -29,7 +37,55 @@ import org.junit.Test
  *
  * Scenario names are fixed by the testing-parity rule.
  */
+@RunWith(RobolectricTestRunner::class)
 class GlassesCameraViewModelTest {
+
+  @get:Rule val temp = TemporaryFolder()
+
+  private val glasses = HeldGlassesSession()
+  private val scratch by lazy { CaptureScratchStore(temp.newFolder()) }
+  private val viewModel by lazy { GlassesCameraViewModel(glasses, NoCamera, scratch) }
+
+  @Test
+  fun openingTheScreenSweepsTheLastVisitButHoldsNoSession() {
+    val leftover = scratch.write(byteArrayOf(1), "leftover.jpg")!!
+
+    GlassesCameraViewModel(glasses, NoCamera, scratch)
+    settle(attempts = 20) { glasses.opened > 0 }
+
+    assertFalse(leftover.exists())
+    assertEquals(0, glasses.opened)
+  }
+
+  @Test
+  fun stopReleasesTheGlassesAndWithdrawsTheShutter() {
+    viewModel.start()
+    settle { viewModel.uiState.value.canCapture }
+    assertEquals(1, glasses.held)
+
+    viewModel.stop()
+    settle { glasses.held == 0 }
+
+    assertEquals(0, glasses.held)
+    assertFalse(viewModel.uiState.value.isRunning)
+    assertFalse(viewModel.uiState.value.canCapture)
+  }
+
+  @Test
+  fun aRestartReopensTheSessionAndKeepsThePhotographsTaken() {
+    viewModel.start()
+    settle { viewModel.uiState.value.canCapture }
+    val shot = scratch.write(byteArrayOf(1), "shot.jpg")!!
+
+    viewModel.stop()
+    settle { glasses.held == 0 }
+    viewModel.start()
+    settle { viewModel.uiState.value.canCapture }
+
+    assertEquals(2, glasses.opened)
+    assertEquals(1, glasses.held)
+    assertTrue(shot.exists())
+  }
 
   @Test
   fun theShutterIsOfferedOnlyOnceTheSessionHasStarted() {
@@ -130,4 +186,14 @@ class GlassesCameraViewModelTest {
     assertTrue(parting.contains("DAT app"))
     assertFalse(parting.contains("firmware"))
   }
+}
+
+private object NoCamera : GlassesCameraRepository {
+  override val honoursCaptureSettings = true
+
+  override suspend fun capturePhoto(
+      format: PhotoFormat,
+      resolution: CaptureResolution,
+      quality: CaptureQuality,
+  ): CapturedPhoto = error("not under test")
 }

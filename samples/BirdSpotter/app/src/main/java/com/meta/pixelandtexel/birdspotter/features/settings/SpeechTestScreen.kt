@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.meta.pixelandtexel.birdspotter.BirdSpotterApplication
@@ -64,6 +65,7 @@ fun SpeechTestScreen(
           ),
   )
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.stop() } }
 
   SpeechTestContent(
       uiState = uiState,

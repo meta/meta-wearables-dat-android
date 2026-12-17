@@ -764,7 +764,6 @@ class CameraViewModel(
   }
 
   override fun onCleared() {
-    super.onCleared()
     clearStreamResources()
     session?.stop()
     cleanupSession()

@@ -8,12 +8,26 @@
 
 package com.meta.pixelandtexel.birdspotter.features.settings
 
+import android.content.Context
+import android.os.Looper
+import com.meta.pixelandtexel.birdspotter.data.catalog.Species
+import com.meta.pixelandtexel.birdspotter.data.catalog.SpeciesGroup
 import com.meta.pixelandtexel.birdspotter.data.catalog.SpeciesWithMedia
+import com.meta.pixelandtexel.birdspotter.data.display.DisplaySettingsStore
+import com.meta.pixelandtexel.birdspotter.domain.BirdCatalogRepository
+import com.meta.pixelandtexel.birdspotter.domain.GlassesDisplayRepository
+import com.meta.pixelandtexel.birdspotter.domain.GlassesSessionState
+import com.meta.pixelandtexel.birdspotter.domain.IdentifyQuery
 import com.meta.pixelandtexel.birdspotter.ui.previews.PreviewCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The display screen's two pieces of policy: **which birds a query offers to send**, and **when the
@@ -27,9 +41,52 @@ import org.junit.Test
  *
  * Scenario names are fixed by the testing-parity rule.
  */
+@RunWith(RobolectricTestRunner::class)
 class GlassesDisplayViewModelTest {
 
   private val guide = PreviewCatalog.guide
+
+  private val glasses = HeldGlassesSession()
+  private val panel = CountingDisplay()
+  private val viewModel by lazy {
+    GlassesDisplayViewModel(
+        glasses,
+        panel,
+        EmptyCatalog,
+        DisplaySettingsStore(
+            RuntimeEnvironment.getApplication()
+                .getSharedPreferences("display", Context.MODE_PRIVATE),
+        ),
+    )
+  }
+
+  @Test
+  fun openingTheScreenHoldsNoSession() {
+    val state = viewModel.uiState
+    shadowOf(Looper.getMainLooper()).idle()
+
+    assertFalse(state.value.isRunning)
+    assertEquals(0, glasses.opened)
+  }
+
+  @Test
+  fun stopReleasesTheGlassesAndClearsThePanel() {
+    viewModel.start()
+    settle { viewModel.uiState.value.sessionState == GlassesSessionState.STARTED }
+    viewModel.show(PreviewCatalog.blueJay)
+    settle { viewModel.uiState.value.shownBird != null }
+    assertEquals(1, glasses.held)
+
+    viewModel.stop()
+    settle { glasses.held == 0 && panel.clears == 1 }
+
+    val state = viewModel.uiState.value
+    assertEquals(0, glasses.held)
+    assertEquals(1, panel.clears)
+    assertFalse(state.isRunning)
+    assertNull(state.sessionState)
+    assertNull(state.shownBird)
+  }
 
   private fun ids(species: List<SpeciesWithMedia>): List<String> = species.map { it.species.id }
 
@@ -83,4 +140,30 @@ class GlassesDisplayViewModelTest {
     // A message somebody spaced through must not put a card up with a blank last line.
     assertFalse(GlassesDisplayViewModel.customCardReady(PreviewCatalog.blueJay, "   \n"))
   }
+}
+
+private class CountingDisplay : GlassesDisplayRepository {
+  var clears = 0
+    private set
+
+  override suspend fun showGallery(bird: SpeciesWithMedia, message: String?) = Unit
+
+  override suspend fun clear() {
+    clears++
+  }
+}
+
+private object EmptyCatalog : BirdCatalogRepository {
+  override suspend fun allSpecies(): List<Species> = emptyList()
+
+  override suspend fun browseGroups(): List<SpeciesGroup> = emptyList()
+
+  override suspend fun findById(speciesId: String): SpeciesWithMedia? = null
+
+  override suspend fun identifyCandidates(query: IdentifyQuery): List<SpeciesWithMedia> =
+      emptyList()
+
+  override suspend fun birdOfTheDay(epochDay: Long): SpeciesWithMedia? = null
+
+  override suspend fun seedVersion(): Int? = null
 }

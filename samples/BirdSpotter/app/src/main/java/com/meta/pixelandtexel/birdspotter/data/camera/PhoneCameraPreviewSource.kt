@@ -159,11 +159,11 @@ class PhoneCameraPreviewSource(context: Context) : CameraPreviewSource {
       // `use` closes the proxy no matter what: an analyzer that leaks one image stalls
       // the whole stream, because CameraX will not hand out the next until this returns
       // its buffer.
-      image.use {
+      image.use { imageProxy ->
         val now = SystemClock.uptimeMillis()
         if (now - lastConverted >= PhotographIntervalMillis) {
           lastConverted = now
-          trySend(PreviewFrame(it.toBitmap()))
+          trySend(PreviewFrame(imageProxy.toBitmap()))
         }
       }
     }

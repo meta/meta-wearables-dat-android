@@ -702,17 +702,17 @@ class DatGlassesSessionRepository(context: Context) : GlassesSessionRepository {
   /**
    * Ends whatever lease is open — the full session or the display's — and waits for it to be gone.
    *
-   * **For the mock kit's flip, and nothing else.** Swapping the SDK's providers under an open
-   * session leaves that session pointing at a device that no longer exists, and nothing in the swap
-   * tells it so; ending the lease first is what keeps the flip clean. Asking the session to stop is
-   * enough — its own state flow delivers STOPPED, the collector finishes, and the ordinary teardown
-   * runs — but that lands a beat later, which is why this waits for the handle to clear rather than
-   * returning on the ask.
+   * Used by the main flow before it opens its own — the SDK allows one session per pair — and by
+   * the mock kit's flip: swapping the SDK's providers under an open session leaves that session
+   * pointing at a device that no longer exists, so the lease is ended first. Asking the session to
+   * stop is enough — its own state flow delivers STOPPED, the collector finishes, and the ordinary
+   * teardown runs — but that lands a beat later, which is why this waits for the handle to clear
+   * rather than returning on the ask.
    *
    * A no-op with nothing open, and bounded either way: a session that will not stop inside a second
    * is a session the flip goes ahead without.
    */
-  suspend fun endActiveSessions() {
+  override suspend fun endActiveSessions() {
     synchronized(lock) { activeSession }?.stop()
     repeat(EndActiveSessionsPolls) {
       if (synchronized(lock) { activeSession == null }) return

@@ -11,7 +11,13 @@
 // Decodes the compressed HEVC frames delivered by the DAT SDK and renders them directly
 // to a Surface via MediaCodec (the GPU handles YUV->RGB). Replicates the SDK's
 // VideoDecoder NAL-parsing / enqueue logic: parse NAL units, cache config, activate on
-// the first keyframe, then feed each NAL separately.
+// the first keyframe, then feed each NAL separately. Frames are presented on an even schedule
+// rather than as soon as they decode; see PresentationPacer.
+//
+// Frames are decoded as soon as they arrive and the decoded buffers are held here until shortly
+// before their slot. Output buffers are a small pool shared with the decoder's own reference
+// frames, so only MAX_HELD_FRAMES are held at once; the rest of the delay waits in the compressed
+// queue.
 
 package com.meta.wearable.dat.externalsampleapps.cameraaccess.stream
 
@@ -31,6 +37,9 @@ class HevcDecoder {
   companion object {
     private const val TAG = "HevcDecoder"
     private const val DATA_QUEUE_CAPACITY = 100
+    // Decoded frames held for their slot at once. Only binds at the higher frame rates; at 15fps
+    // and below the whole delay fits in fewer frames than this.
+    private const val MAX_HELD_FRAMES = 4
     // Hardware HEVC decoders that corrupt this stream into fragments/trash; the SDK's own decoder
     // skips them too. Prefer a software decoder instead (see createHevcDecoder).
     private val BLOCKED_DECODERS = setOf("OMX.Exynos.hevc.dec", "c2.mtk.hevc.decoder")
@@ -65,6 +74,23 @@ class HevcDecoder {
   private val availableInputBuffers = ArrayDeque<Int>()
   @Volatile private var decoderHandler: Handler? = null
   private val feedRunnable = Runnable { feedInputBuffers() }
+  private val pacer = PresentationPacer()
+
+  // Decoded frames waiting for their release time, oldest first. Locked for the same reason as
+  // availableInputBuffers.
+  private val heldFrames = ArrayDeque<HeldFrame>()
+
+  // Carries the codec that owns the buffer: a release already running when stop() cancels the
+  // rest must not reach a codec created after it.
+  private inner class HeldFrame(
+      val codec: MediaCodec,
+      val index: Int,
+      val presentationTimeUs: Long,
+  ) : Runnable {
+    override fun run() {
+      release(this)
+    }
+  }
 
   @Volatile private var mediaFormat: MediaFormat? = null
   @Volatile private var cachedVideoCodec: ByteBuffer? = null
@@ -98,12 +124,19 @@ class HevcDecoder {
     val writableByteArray = data.copyOf()
     var index = 0
     val prefixFlags = BooleanArray(3)
+    var arrivalRecorded = false
 
     index = findNalUnit(writableByteArray, index, data.size, prefixFlags)
     while (index < data.size) {
       val unitType = getH265NalUnitType(writableByteArray, index)
       val isKeyFrame = isIrapNalType(unitType)
       val isConfigFrame = unitType == 32 || unitType == 33 || unitType == 34
+
+      // Only picture data measures the link; parameter sets carry no frame to present.
+      if (!isConfigFrame && !arrivalRecorded) {
+        arrivalRecorded = true
+        pacer.onFrameArrived(presentationTimeUs)
+      }
 
       if (isConfigFrame) {
         cachedVideoCodec = cloneByteBuffer(buffer)
@@ -133,9 +166,12 @@ class HevcDecoder {
 
   fun stop() {
     active = false
+    decoderHandler?.removeCallbacksAndMessages(null)
     decoderHandler = null
     incomingDataQueue.clear()
     synchronized(availableInputBuffers) { availableInputBuffers.clear() }
+    // Stopping the codec reclaims the held output buffers.
+    synchronized(heldFrames) { heldFrames.clear() }
     try {
       decoder?.stop()
       decoder?.release()
@@ -149,6 +185,7 @@ class HevcDecoder {
     receivedKeyframe = false
     cachedVideoCodec = null
     outputSurface = null
+    pacer.reset()
   }
 
   // Mirrors SDK VideoDecoder's public enqueue(ByteBuffer) — recursive entry for cached config
@@ -245,6 +282,7 @@ class HevcDecoder {
         thread.start()
         decoderThread = thread
         synchronized(availableInputBuffers) { availableInputBuffers.clear() }
+        synchronized(heldFrames) { heldFrames.clear() }
         val handler = Handler(thread.looper)
         decoderHandler = handler
 
@@ -287,12 +325,19 @@ class HevcDecoder {
    * Pairs queued frames with free input buffers until either runs out, without ever waiting for
    * one. The codec delivers decoded output on this same thread, so blocking here would hold every
    * decoded frame back until the next frame arrived. Mirrors SDK AsyncFrameHandler.
+   *
+   * While MAX_HELD_FRAMES decoded frames are held, pictures stay queued compressed, and the feed
+   * comes back when one of them is released.
    */
   private fun feedInputBuffers() {
     val codec = decoder ?: return
     while (true) {
       // stop() clears this before releasing the codec, which it does from another thread.
       if (decoderHandler == null) return
+      val head = incomingDataQueue.peek() ?: return
+      if (!head.isConfigFrame && synchronized(heldFrames) { heldFrames.size } >= MAX_HELD_FRAMES) {
+        return
+      }
       val (index, frame) =
           synchronized(availableInputBuffers) {
             if (availableInputBuffers.isEmpty()) {
@@ -330,6 +375,7 @@ class HevcDecoder {
           frame.flags,
       )
       bufferQueued = true
+      if (!frame.isConfigFrame) pacer.onFrameQueued(frame.presentationTimeUs)
     } catch (e: Throwable) {
       Log.e(TAG, "Input buffer error: ${e.message}", e)
       if (active) active = false
@@ -348,14 +394,46 @@ class HevcDecoder {
         codec.releaseOutputBuffer(index, false)
         return
       }
-      // Render directly to the Surface — the GPU handles YUV→RGB conversion.
-      codec.releaseOutputBuffer(index, true)
+      pacer.onFrameDecoded(info.presentationTimeUs)
+      val handler = decoderHandler
+      val releaseDelayMs = pacer.releaseDelayMs(info.presentationTimeUs)
+      if (handler == null || releaseDelayMs == null) {
+        codec.releaseOutputBuffer(index, true)
+        return
+      }
+      val frame = HeldFrame(codec, index, info.presentationTimeUs)
+      synchronized(heldFrames) { heldFrames.addLast(frame) }
+      handler.postDelayed(frame, releaseDelayMs)
     } catch (e: Throwable) {
       Log.e(TAG, "Output buffer error: ${e.message}", e)
       try {
         codec.releaseOutputBuffer(index, false)
       } catch (_: Throwable) {}
     }
+  }
+
+  /**
+   * Hands a held frame to the display, timed for its slot: the display holds it until then, and the
+   * decoder gets the buffer back once the display is done with it.
+   */
+  private fun release(frame: HeldFrame) {
+    if (!synchronized(heldFrames) { heldFrames.remove(frame) }) return
+    val codec = frame.codec
+    try {
+      // Render directly to the Surface — the GPU handles YUV→RGB conversion.
+      val renderTimeNs = pacer.renderTimeNs(frame.presentationTimeUs)
+      if (renderTimeNs != null) {
+        codec.releaseOutputBuffer(frame.index, renderTimeNs)
+      } else {
+        codec.releaseOutputBuffer(frame.index, true)
+      }
+    } catch (e: Throwable) {
+      Log.e(TAG, "Output buffer error: ${e.message}", e)
+      try {
+        codec.releaseOutputBuffer(frame.index, false)
+      } catch (_: Throwable) {}
+    }
+    if (codec === decoder) feedInputBuffers()
   }
 
   // --- NalUnitUtil (copied from SDK) ---

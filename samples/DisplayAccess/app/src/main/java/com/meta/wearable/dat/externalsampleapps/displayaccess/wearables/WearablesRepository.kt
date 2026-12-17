@@ -41,7 +41,7 @@ class WearablesRepository(
     private val applicationContext: Context,
     private val scope: CoroutineScope,
 ) {
-  private val lock = Object()
+  private val lock = Any()
 
   private val _registrationState =
       MutableStateFlow<RegistrationState>(RegistrationState.UNAVAILABLE)

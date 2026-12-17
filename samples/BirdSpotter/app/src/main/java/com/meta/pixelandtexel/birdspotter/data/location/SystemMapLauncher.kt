@@ -12,6 +12,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import com.meta.pixelandtexel.birdspotter.domain.MapLauncher
 import com.meta.pixelandtexel.birdspotter.domain.SightingLocation
 
@@ -35,7 +36,7 @@ class SystemMapLauncher(context: Context) : MapLauncher {
   override fun open(location: SightingLocation) {
     val (latitude, longitude) = location.coordinate
     val label = Uri.encode(location.title)
-    val uri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($label)")
+    val uri = "geo:$latitude,$longitude?q=$latitude,$longitude($label)".toUri()
     val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
       appContext.startActivity(intent)

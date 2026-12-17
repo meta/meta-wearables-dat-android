@@ -717,6 +717,25 @@ class RealtimeViewModelTest {
   }
 
   @Test
+  fun aRunOnTheGlasses_endsAnyLingeringSessionBeforeOpeningItsOwn() = runBlocking {
+    // The SDK allows one session per pair; one a settings screen left open must not lock
+    // the main flow out until the app restarts.
+    val glasses = FakeContendedGlassesSession()
+    val viewModel = viewModel(
+        audio = FakeAudioSource(openForMillis = 500),
+        glassesSession = glasses,
+    )
+
+    viewModel.startOnGlasses()
+    val session = launch { viewModel.observeSession() }
+    var spins = 0
+    while ("open" !in glasses.calls && spins++ < 400) yield()
+    session.cancel()
+
+    assertEquals(listOf("end", "open"), glasses.calls)
+  }
+
+  @Test
   fun startOnGlasses_waitsForThePairToArrive() = runBlocking {
     // A voice launch lands while the pair is still listed as out of reach — its link comes
     // up a beat later. The run must hold on Linking rather than refuse, and go on to the
@@ -2717,6 +2736,29 @@ private class FakeGrantedGlassesSession : GlassesSessionRepository {
   override fun sessionStream(): Flow<GlassesSessionState> = flow {
     emit(GlassesSessionState.STARTING)
     awaitCancellation()
+  }
+
+  override suspend fun access(permission: GlassesPermission): GlassesAccess = GlassesAccess.GRANTED
+}
+
+/** [FakeGrantedGlassesSession], recording the order in which a run ends and opens sessions. */
+private class FakeContendedGlassesSession : GlassesSessionRepository {
+  val calls = mutableListOf<String>()
+
+  override fun registrationStateStream(): Flow<GlassesRegistrationState> =
+      flowOf(GlassesRegistrationState.REGISTERED)
+
+  override fun deviceInfoStream(): Flow<GlassesDeviceInfo?> =
+      flowOf(GlassesDeviceInfo(name = "Ray-Ban", isAvailable = true))
+
+  override fun sessionStream(): Flow<GlassesSessionState> = flow {
+    calls += "open"
+    emit(GlassesSessionState.STARTING)
+    awaitCancellation()
+  }
+
+  override suspend fun endActiveSessions() {
+    calls += "end"
   }
 
   override suspend fun access(permission: GlassesPermission): GlassesAccess = GlassesAccess.GRANTED

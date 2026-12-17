@@ -15,9 +15,9 @@ A sample Android application demonstrating integration with Meta Wearables Devic
 
 ## Prerequisites
 
-- Android Studio Narwhal (2025.1.1) or newer
+- Android Studio Quail 2 (2026.1.2) or newer
 - JDK 17 or newer
-- Android SDK 36 or newer
+- Android SDK 37 or newer
 - Meta Wearables Device Access Toolkit (included as a dependency)
 - A Meta AI glasses device for testing (optional for development)
 

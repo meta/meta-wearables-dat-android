@@ -39,7 +39,7 @@ import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberMarkerState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.meta.pixelandtexel.birdspotter.R
 import com.meta.pixelandtexel.birdspotter.domain.Coordinate
 import com.meta.pixelandtexel.birdspotter.domain.SightingLocation
@@ -138,7 +138,7 @@ fun SightingMap(
           colors.gilt,
           colors.paperRaised,
           colors.ink,
-          state = rememberMarkerState(position = target),
+          state = rememberUpdatedMarkerState(position = target),
           // The tail's tip sits on the coordinate, not the pin's centre.
           anchor = Offset(0.5f, 1f),
           title = location.title,

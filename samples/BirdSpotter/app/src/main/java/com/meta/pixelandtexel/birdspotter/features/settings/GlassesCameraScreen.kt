@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.meta.pixelandtexel.birdspotter.BirdSpotterApplication
@@ -97,6 +98,10 @@ fun GlassesCameraScreen(
           ),
   )
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  LifecycleStartEffect(viewModel) {
+    viewModel.start()
+    onStopOrDispose { viewModel.stop() }
+  }
 
   GlassesCameraContent(
       uiState = uiState,

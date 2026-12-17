@@ -189,10 +189,10 @@ class JournalViewModel(
 
     private fun searchableStrings(entry: JournalEntry): List<String> = buildList {
       for (bird in entry.birds) {
-        bird.species?.species?.let {
-          add(it.commonName)
-          add(it.scientificName)
-          add(it.familyName)
+        bird.species?.species?.let { species ->
+          add(species.commonName)
+          add(species.scientificName)
+          add(species.familyName)
         }
       }
       entry.outing.notes?.let { add(it) }

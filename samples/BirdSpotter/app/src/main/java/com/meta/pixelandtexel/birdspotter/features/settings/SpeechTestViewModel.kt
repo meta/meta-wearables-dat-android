@@ -125,7 +125,6 @@ class SpeechTestViewModel(
 
   override fun onCleared() {
     stop()
-    super.onCleared()
   }
 
   /**

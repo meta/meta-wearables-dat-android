@@ -20,8 +20,10 @@ package com.meta.wearable.dat.externalsampleapps.cameraaccess
 import android.Manifest.permission.BLUETOOTH
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.INTERNET
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -65,7 +67,12 @@ class MainActivity : ComponentActivity() {
           // This is REQUIRED before using any Wearables APIs
           Wearables.initialize(this)
         }
+        requestNotificationPermission()
       }
+
+  // Lets the streaming notification show on Android 13+. Streaming works without it.
+  private val notificationPermissionLauncher = registerForActivityResult(RequestPermission()) {}
+  private var notificationPermissionRequested = false
 
   private var permissionContinuation: CancellableContinuation<PermissionStatus>? = null
   private val permissionMutex = Mutex()
@@ -131,6 +138,20 @@ class MainActivity : ComponentActivity() {
     super.onStart()
     // First, ensure the app has necessary Android permissions
     permissionCheckLauncher.launch(PERMISSIONS)
+  }
+
+  // Asked after the Bluetooth permissions so the dialogs don't stack, and once per launch since
+  // onStart runs on every return to the foreground.
+  private fun requestNotificationPermission() {
+    if (notificationPermissionRequested) return
+    notificationPermissionRequested = true
+    if (
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+    ) {
+      notificationPermissionLauncher.launch(POST_NOTIFICATIONS)
+    }
   }
 
   private fun maybeStartMockDeviceTestServer() {

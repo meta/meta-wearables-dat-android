@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -216,7 +217,7 @@ fun PhotoLightbox(
   var viewport by remember { mutableStateOf(Size.Zero) }
 
   /** How far a drag has carried the picture while it is at rest — what dismisses it. */
-  var dismissTravel by remember { mutableStateOf(0f) }
+  var dismissTravel by remember { mutableFloatStateOf(0f) }
 
   val aspect = source.aspectRatio()
   val fitted = fittedSize(viewport, aspect)

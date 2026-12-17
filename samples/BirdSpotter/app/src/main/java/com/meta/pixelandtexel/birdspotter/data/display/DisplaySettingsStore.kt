@@ -10,6 +10,7 @@ package com.meta.pixelandtexel.birdspotter.data.display
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * The display screen's custom card, as the presenter last set it up: which bird, and the line to
@@ -35,14 +36,14 @@ class DisplaySettingsStore(private val prefs: SharedPreferences) {
   var customBirdId: String?
     get() = prefs.getString(KEY_CUSTOM_BIRD_ID, null)?.ifEmpty { null }
     set(value) {
-      prefs.edit().putString(KEY_CUSTOM_BIRD_ID, value.orEmpty()).apply()
+      prefs.edit { putString(KEY_CUSTOM_BIRD_ID, value.orEmpty()) }
     }
 
   /** The presenter's line. Blank means none has been written. */
   var customMessage: String
     get() = prefs.getString(KEY_CUSTOM_MESSAGE, null).orEmpty()
     set(value) {
-      prefs.edit().putString(KEY_CUSTOM_MESSAGE, value).apply()
+      prefs.edit { putString(KEY_CUSTOM_MESSAGE, value) }
     }
 
   companion object {

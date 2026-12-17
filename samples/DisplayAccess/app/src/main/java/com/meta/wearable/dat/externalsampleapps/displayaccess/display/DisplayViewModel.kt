@@ -807,7 +807,6 @@ class DisplayViewModel(
   }
 
   override fun onCleared() {
-    super.onCleared()
     stopSessionImmediately()
   }
 

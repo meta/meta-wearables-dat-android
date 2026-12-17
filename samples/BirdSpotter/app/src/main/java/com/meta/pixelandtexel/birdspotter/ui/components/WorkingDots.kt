@@ -47,8 +47,8 @@ import kotlin.math.cos
  */
 @Composable
 fun WorkingDots(
-    color: Color = BirdSpotterTheme.colors.textSecondary,
     modifier: Modifier = Modifier,
+    color: Color = BirdSpotterTheme.colors.textSecondary,
 ) {
   val transition = rememberInfiniteTransition(label = "working")
   // One cycle, linear, read by all three dots at different offsets — one clock rather than three,

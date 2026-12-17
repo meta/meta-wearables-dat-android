@@ -69,7 +69,7 @@ data class JournalEntry(
 
   /** How many confirmed birds ride behind [primaryBird] — the "+ n more" count. */
   val extraBirdCount: Int
-    get() = primaryBird?.let { primary -> birds.count { it.species != null } - 1 } ?: 0
+    get() = if (primaryBird == null) 0 else birds.count { it.species != null } - 1
 
   /**
    * The pin this entry drops on a map. Never null: an outing knows where it happened or it was

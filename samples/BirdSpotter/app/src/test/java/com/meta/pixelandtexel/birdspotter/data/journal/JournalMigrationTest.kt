@@ -66,16 +66,21 @@ class JournalMigrationTest {
 
   @Test
   fun v4ToV5_carriesOutingsThatHaveAFix() = runBlocking {
-    writeV4Database {
+    writeV4Database { carriedOutingsDatabase ->
       insertOuting(
-          it,
+          carriedOutingsDatabase,
           id = "kept",
           latitude = 39.2098,
           longitude = -84.4699,
           place = "Cedar Ridge Trail",
       )
-      insertWizardAnswer(it, id = "kept-answer", outingId = "kept")
-      insertSighting(it, id = "kept-bird", outingId = "kept", speciesId = "northern-cardinal")
+      insertWizardAnswer(carriedOutingsDatabase, id = "kept-answer", outingId = "kept")
+      insertSighting(
+          carriedOutingsDatabase,
+          id = "kept-bird",
+          outingId = "kept",
+          speciesId = "northern-cardinal",
+      )
     }
 
     val database = JournalDatabase.open(RuntimeEnvironment.getApplication())
@@ -92,10 +97,15 @@ class JournalMigrationTest {
 
   @Test
   fun v4ToV5_dropsOutingsWithNoFix() = runBlocking {
-    writeV4Database {
-      insertOuting(it, id = "kept", latitude = 39.2098, longitude = -84.4699)
-      insertOuting(it, id = "nowhere", latitude = null, longitude = null)
-      insertSighting(it, id = "nowhere-bird", outingId = "nowhere", speciesId = "blue-jay")
+    writeV4Database { noFixOutingsDatabase ->
+      insertOuting(noFixOutingsDatabase, id = "kept", latitude = 39.2098, longitude = -84.4699)
+      insertOuting(noFixOutingsDatabase, id = "nowhere", latitude = null, longitude = null)
+      insertSighting(
+          noFixOutingsDatabase,
+          id = "nowhere-bird",
+          outingId = "nowhere",
+          speciesId = "blue-jay",
+      )
     }
 
     val database = JournalDatabase.open(RuntimeEnvironment.getApplication())

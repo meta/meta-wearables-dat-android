@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,6 @@ import com.meta.pixelandtexel.birdspotter.ui.theme.BirdSpotterTheme
 import com.meta.pixelandtexel.birdspotter.ui.theme.glyph
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * The wizard's answer: every species the three answers leave standing, in checklist order, each
@@ -144,7 +144,8 @@ private fun AnswersStrip(
     modifier: Modifier = Modifier,
 ) {
   val space = BirdSpotterTheme.space
-  val date = spottedOn.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
+  val date =
+      spottedOn.format(DateTimeFormatter.ofPattern("MMM d", LocalLocale.current.platformLocale))
   Column(modifier) {
     HairlineRule()
     Text(

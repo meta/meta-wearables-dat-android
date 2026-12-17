@@ -324,8 +324,8 @@ fun DemoDirectorPresetScreen(
   if (isRenaming) {
     RenameDialog(
         currentName = preset.name,
-        onRename = {
-          onRename(it)
+        onRename = { newPresetName ->
+          onRename(newPresetName)
           isRenaming = false
         },
         onDismiss = { isRenaming = false },

@@ -7,11 +7,9 @@
  */
 
 import java.util.Properties
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
   alias(libs.plugins.android.application)
-  alias(libs.plugins.jetbrains.kotlin.android)
   alias(libs.plugins.compose.compiler)
 }
 
@@ -25,7 +23,7 @@ val localProperties =
 
 android {
   namespace = "com.meta.wearable.dat.externalsampleapps.cameraaccess"
-  compileSdk = 36
+  compileSdk = 37
 
   buildFeatures { buildConfig = true }
 
@@ -50,6 +48,7 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }
@@ -59,8 +58,6 @@ android {
   }
   packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
-
-kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
 
 dependencies {
   implementation(libs.androidx.activity.compose)
@@ -74,7 +71,10 @@ dependencies {
   implementation(libs.mwdat.core)
   implementation(libs.mwdat.camera)
   implementation(libs.mwdat.mockdevice)
+  androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.ui.test.junit4)
   androidTestImplementation(libs.androidx.test.uiautomator)
   androidTestImplementation(libs.androidx.test.rules)
+  androidTestImplementation(libs.androidx.test.junit)
+  androidTestImplementation(libs.androidx.espresso.core)
 }

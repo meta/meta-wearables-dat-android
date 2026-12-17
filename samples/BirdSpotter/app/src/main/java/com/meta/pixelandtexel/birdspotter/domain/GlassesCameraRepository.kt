@@ -25,10 +25,10 @@ enum class PhotoFormat {
  * [SessionDefault] is what the live shutter asks for — see [CaptureQuality] for the argument the
  * pair of them settle.
  *
- * The four steps are 480p, 720p, 1080p and the sensor's own 4032×3024 — roughly twelve megapixels.
- * The SDK exposes an opaque size rather than pixel dimensions, so the glasses decide what it means.
- * Treat the numbers as the vendor's claim until a real crossing prints its own — which is exactly
- * what the camera settings screen is for.
+ * The four steps are 640×480, 960×720, 1440×1080 and the sensor's own 4032×3024 — roughly twelve
+ * megapixels. The SDK exposes an opaque size rather than pixel dimensions, so the glasses decide
+ * what it means. Treat the numbers as the vendor's claim until a real crossing prints its own —
+ * which is exactly what the camera settings screen is for.
  *
  * @property displayLabel The size the way somebody choosing one actually thinks about it. **The
  *   SDK's own four words are useless on a picker**: `MEDIUM` says nothing about what it will cost
@@ -38,9 +38,9 @@ enum class PhotoFormat {
  *   SKU's sensor is.
  */
 enum class CaptureResolution(val displayLabel: String) {
-  SMALL("480p"),
-  MEDIUM("720p"),
-  LARGE("1080p"),
+  SMALL("640×480"),
+  MEDIUM("960×720"),
+  LARGE("1440×1080"),
   FULL("Full · 12 MP"),
   ;
 

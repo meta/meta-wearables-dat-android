@@ -1,11 +1,11 @@
 [versions]
-agp = "8.11.1"
-kotlin = "2.2.21"
+agp = "9.3.3"
+kotlin = "2.4.21"
 activityCompose = "1.13.0"
-composeBom = "2026.05.01"
-mwdat = "1.1.1"
-lifecycle = "2.10.0"
-navigationCompose = "2.9.8"
+composeBom = "2026.09.00"
+mwdat = "1.2.0"
+lifecycle = "2.11.1"
+navigationCompose = "2.10.2"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -21,5 +21,4 @@ mwdat-mockdevice = { group = "com.meta.wearable", name = "mwdat-mockdevice", ver
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -110,13 +110,9 @@ class GlassesDisplayViewModel(
       val customBird = settings.customBirdId?.let { birdCatalog.findById(it) }
       _uiState.update { it.copy(birds = birdsFor(it.query, guide), customBird = customBird) }
     }
-    start()
   }
 
-  /**
-   * Opens the session. Idempotent — called once from init, and again only by the retry offered
-   * after a failure.
-   */
+  /** Opens the session. Idempotent; the screen calls it on every start. */
   fun start() {
     if (run?.isActive == true) return
     _uiState.update { it.copy(isRunning = true, failure = null) }
@@ -131,6 +127,12 @@ class GlassesDisplayViewModel(
         withContext(NonCancellable) { glassesDisplay.clear() }
       }
     }
+  }
+
+  /** Releases the session, so a screen out of sight never holds the glasses. */
+  fun stop() {
+    run?.cancel()
+    _uiState.update { it.copy(isRunning = false, sessionState = null, shownBird = null) }
   }
 
   /** Runs a query against the guide, or restores the whole of it when blank. */

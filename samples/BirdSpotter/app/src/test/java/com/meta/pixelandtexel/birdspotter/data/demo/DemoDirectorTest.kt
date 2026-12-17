@@ -22,7 +22,6 @@ import com.meta.pixelandtexel.birdspotter.domain.DemoQuestion
 import com.meta.pixelandtexel.birdspotter.domain.DemoResult
 import com.meta.pixelandtexel.birdspotter.domain.IdentifyQuery
 import com.meta.pixelandtexel.birdspotter.domain.SessionFinding
-import java.io.File
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -439,25 +438,10 @@ class DemoDirectorTest {
 
   // ── Fixtures ───────────────────────────────────────────────────────────
 
-  /**
-   * The committed preset, found by walking up from the test's working directory to the app's
-   * bundled assets.
-   */
+  /** The committed preset, read from the app's bundled assets. */
   private fun shippedStarterJson(): String {
-    var dir: File? = File(System.getProperty("user.dir")!!)
-    val candidates = listOf(
-        "app/src/main/assets/presets/full-flow.json",
-        "src/main/assets/presets/full-flow.json",
-        "assets/presets/full-flow.json",
-    )
-    while (dir != null) {
-      for (relative in candidates) {
-        val candidate = File(dir, relative)
-        if (candidate.exists()) return candidate.readText()
-      }
-      dir = dir.parentFile
-    }
-    error("presets/full-flow.json not found above ${System.getProperty("user.dir")}")
+    val context: Context = RuntimeEnvironment.getApplication()
+    return context.assets.open("presets/full-flow.json").use { it.readBytes().decodeToString() }
   }
 
   private fun freshStore(

@@ -35,12 +35,7 @@ val mwdatClientToken: String = localProperties.getProperty("mwdat_client_token",
 
 android {
   namespace = "com.meta.pixelandtexel.birdspotter"
-  compileSdk {
-    version =
-        release(36) {
-          minorApiLevel = 1
-        }
-  }
+  compileSdk = 37
 
   defaultConfig {
     applicationId = "com.meta.pixelandtexel.birdspotter"
@@ -65,8 +60,8 @@ android {
     }
   }
   compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
   }
   buildFeatures {
     compose = true
@@ -128,7 +123,7 @@ dependencies {
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)
-  androidTestImplementation(libs.androidx.junit)
+  androidTestImplementation(libs.androidx.test.junit)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
 }
